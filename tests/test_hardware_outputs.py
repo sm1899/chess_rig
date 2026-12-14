@@ -207,7 +207,7 @@ def test_side_strips_fit_the_stack():
 
 
 def test_guide_links_resolve():
-    for md in sorted((ROOT / "docs").glob("*.md")):
+    for md in [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]:
         links = [t for t in re.findall(r"\]\(([^)\s]+)\)", md.read_text(encoding="utf-8")) if not t.startswith(("http", "#"))]
         assert links, f"{md.name} links to no project files"
         for target in links:

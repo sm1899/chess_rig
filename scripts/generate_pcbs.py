@@ -28,6 +28,7 @@ from pathlib import Path
 
 KICAD_SYM_DIR = Path(r"C:\Program Files\KiCad\10.0\share\kicad\symbols")
 KICAD_FP_DIR = Path(r"C:\Program Files\KiCad\10.0\share\kicad\footprints")
+KICAD_BLANK_PRO = Path(r"C:\Program Files\KiCad\10.0\share\kicad\template\kicad.kicad_pro")
 ROOT = Path(__file__).resolve().parent.parent
 KICAD_OUT = ROOT / "hardware" / "kicad"
 
@@ -486,29 +487,40 @@ class GridRouter:
 
 
 def make_kicad_pro(project_name: str, top_sheet_uuid: str, sheet_title: str) -> str:
-    ref_pro = json.loads(
-        (ROOT / "references" / "michess" / "hardware" / "pcb" / "mux-board" / "mux-board.kicad_pro").read_text(
-            encoding="utf-8"
-        )
-    )
-    ref_pro["meta"]["filename"] = f"{project_name}.kicad_pro"
-    rules = ref_pro["board"]["design_settings"]["rules"]
-    rules["min_clearance"] = 0.2
-    rules["min_track_width"] = 0.2
-    rules["min_via_diameter"] = 0.6
-    rules["min_via_annular_width"] = 0.15
-    rules["min_copper_edge_clearance"] = 0.3
-    rules["min_resolved_spokes"] = 1
+    # KiCad's own blank project. KiCad uses its standard value for everything that is not set here.
+    pro = json.loads(KICAD_BLANK_PRO.read_text(encoding="utf-8"))
+    pro["meta"]["filename"] = f"{project_name}.kicad_pro"
+    design = pro["board"]["design_settings"]
+    design["rules"] = {
+        "min_clearance": 0.2,
+        "min_copper_edge_clearance": 0.3,
+        "min_resolved_spokes": 1,
+        "min_text_height": 1.0,
+        "min_text_thickness": 0.14,
+        "min_track_width": 0.2,
+        "min_via_annular_width": 0.15,
+        "min_via_diameter": 0.6,
+    }
     # Treat silkscreen warnings gently and avoid false solder-mask-bridge errors on tight 0.65/1.27mm pitches
-    ref_pro["board"]["design_settings"]["rule_severities"]["solder_mask_bridge"] = "warning"
-    ref_pro["net_settings"]["classes"] = [ref_pro["net_settings"]["classes"][0]]
-    ref_pro["net_settings"]["netclass_patterns"] = []
-    ref_pro["schematic"]["top_level_sheets"] = [
-        {"filename": f"{project_name}.kicad_sch", "name": sheet_title, "uuid": top_sheet_uuid}
-    ]
-    ref_pro["schematic"]["used_designators"] = ""
-    ref_pro["sheets"] = [[top_sheet_uuid, sheet_title]]
-    return json.dumps(ref_pro, indent=2)
+    design["rule_severities"] = {"solder_mask_bridge": "warning"}
+    pro["net_settings"] = {
+        "classes": [{
+            "name": "Default", "priority": 2147483647, "tuning_profile": "",
+            "clearance": 0.2, "track_width": 0.25, "via_diameter": 0.6, "via_drill": 0.3,
+            "microvia_diameter": 0.3, "microvia_drill": 0.1,
+            "diff_pair_width": 0.2, "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25,
+            "wire_width": 6, "bus_width": 12, "line_style": 0,
+            "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)",
+        }],
+        "meta": {"version": 5},
+    }
+    pro["schematic"] = {
+        "top_level_sheets": [
+            {"filename": f"{project_name}.kicad_sch", "name": sheet_title, "uuid": top_sheet_uuid}
+        ],
+    }
+    pro["sheets"] = [[top_sheet_uuid, sheet_title]]
+    return json.dumps(pro, indent=2)
 
 
 def sch_symbol_instance(
