@@ -1,0 +1,189 @@
+** Drc report for controller_hub.kicad_pcb **
+** Created on 2026-12-13T22:44:49 **
+** Report includes: Errors, Warnings, Exclusions **
+
+** Found 8 DRC violations **
+[lib_footprint_mismatch]: Footprint 'D_DO-41_SOD81_P10.16mm_Horizontal' does not match copy in library 'Diode_THT'
+    Local override; warning
+    @(74.0000 mm, 26.0000 mm): Footprint D1
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x08_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(18.0000 mm, 7.0000 mm): Footprint J1
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x08_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(54.0000 mm, 7.0000 mm): Footprint J2
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x08_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(18.0000 mm, 58.0000 mm): Footprint J3
+[lib_footprint_mismatch]: Footprint 'PinHeader_1x08_P2.54mm_Vertical' does not match copy in library 'Connector_PinHeader_2.54mm'
+    Local override; warning
+    @(54.0000 mm, 58.0000 mm): Footprint J4
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(58.0000 mm, 12.0000 mm): PCB text 'ADS1115 FLUSH (1:3V3)' on F.Silkscreen
+    @(54.0000 mm, 11.0000 mm): PCB text '1:3V3' on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(21.5000 mm, 7.0000 mm): Reference field of J1
+    @(20.5400 mm, 7.0000 mm): PTH pad 2 [GND] of J1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(57.5000 mm, 7.0000 mm): Reference field of J2
+    @(56.5400 mm, 7.0000 mm): PTH pad 2 [GND] of J2
+
+** Found 0 unconnected pads **
+
+** Found 48 Footprint errors **
+[net_conflict]: Pad net (VDD_LED) doesn't match net given by schematic (/VDD_LED)
+    Local override; warning
+    @(74.0000 mm, 26.0000 mm): PTH pad 1 [VDD_LED] of D1
+[footprint_symbol_mismatch]: Footprint attributes don't match symbol: 'Exclude from bill of materials' settings differ
+    Local override; warning
+    @(5.0000 mm, 5.0000 mm): Footprint H1
+[footprint_symbol_mismatch]: Footprint attributes don't match symbol: 'Exclude from bill of materials' settings differ
+    Local override; warning
+    @(85.0000 mm, 5.0000 mm): Footprint H2
+[footprint_symbol_mismatch]: Footprint attributes don't match symbol: 'Exclude from bill of materials' settings differ
+    Local override; warning
+    @(5.0000 mm, 60.0000 mm): Footprint H3
+[footprint_symbol_mismatch]: Footprint attributes don't match symbol: 'Exclude from bill of materials' settings differ
+    Local override; warning
+    @(85.0000 mm, 60.0000 mm): Footprint H4
+[net_conflict]: Pad net (S0) doesn't match net given by schematic (/S0)
+    Local override; warning
+    @(23.0800 mm, 7.0000 mm): PTH pad 3 [S0] of J1
+[net_conflict]: Pad net (S1) doesn't match net given by schematic (/S1)
+    Local override; warning
+    @(25.6200 mm, 7.0000 mm): PTH pad 4 [S1] of J1
+[net_conflict]: Pad net (S2) doesn't match net given by schematic (/S2)
+    Local override; warning
+    @(28.1600 mm, 7.0000 mm): PTH pad 5 [S2] of J1
+[net_conflict]: Pad net (S3) doesn't match net given by schematic (/S3)
+    Local override; warning
+    @(30.7000 mm, 7.0000 mm): PTH pad 6 [S3] of J1
+[net_conflict]: Pad net (SIG0) doesn't match net given by schematic (/SIG0)
+    Local override; warning
+    @(33.2400 mm, 7.0000 mm): PTH pad 7 [SIG0] of J1
+[net_conflict]: Pad net (S0) doesn't match net given by schematic (/S0)
+    Local override; warning
+    @(59.0800 mm, 7.0000 mm): PTH pad 3 [S0] of J2
+[net_conflict]: Pad net (S1) doesn't match net given by schematic (/S1)
+    Local override; warning
+    @(61.6200 mm, 7.0000 mm): PTH pad 4 [S1] of J2
+[net_conflict]: Pad net (S2) doesn't match net given by schematic (/S2)
+    Local override; warning
+    @(64.1600 mm, 7.0000 mm): PTH pad 5 [S2] of J2
+[net_conflict]: Pad net (S3) doesn't match net given by schematic (/S3)
+    Local override; warning
+    @(66.7000 mm, 7.0000 mm): PTH pad 6 [S3] of J2
+[net_conflict]: Pad net (SIG1) doesn't match net given by schematic (/SIG1)
+    Local override; warning
+    @(69.2400 mm, 7.0000 mm): PTH pad 7 [SIG1] of J2
+[net_conflict]: Pad net (S0) doesn't match net given by schematic (/S0)
+    Local override; warning
+    @(23.0800 mm, 58.0000 mm): PTH pad 3 [S0] of J3
+[net_conflict]: Pad net (S1) doesn't match net given by schematic (/S1)
+    Local override; warning
+    @(25.6200 mm, 58.0000 mm): PTH pad 4 [S1] of J3
+[net_conflict]: Pad net (S2) doesn't match net given by schematic (/S2)
+    Local override; warning
+    @(28.1600 mm, 58.0000 mm): PTH pad 5 [S2] of J3
+[net_conflict]: Pad net (S3) doesn't match net given by schematic (/S3)
+    Local override; warning
+    @(30.7000 mm, 58.0000 mm): PTH pad 6 [S3] of J3
+[net_conflict]: Pad net (SIG2) doesn't match net given by schematic (/SIG2)
+    Local override; warning
+    @(33.2400 mm, 58.0000 mm): PTH pad 7 [SIG2] of J3
+[net_conflict]: Pad net (S0) doesn't match net given by schematic (/S0)
+    Local override; warning
+    @(59.0800 mm, 58.0000 mm): PTH pad 3 [S0] of J4
+[net_conflict]: Pad net (S1) doesn't match net given by schematic (/S1)
+    Local override; warning
+    @(61.6200 mm, 58.0000 mm): PTH pad 4 [S1] of J4
+[net_conflict]: Pad net (S2) doesn't match net given by schematic (/S2)
+    Local override; warning
+    @(64.1600 mm, 58.0000 mm): PTH pad 5 [S2] of J4
+[net_conflict]: Pad net (S3) doesn't match net given by schematic (/S3)
+    Local override; warning
+    @(66.7000 mm, 58.0000 mm): PTH pad 6 [S3] of J4
+[net_conflict]: Pad net (SIG3) doesn't match net given by schematic (/SIG3)
+    Local override; warning
+    @(69.2400 mm, 58.0000 mm): PTH pad 7 [SIG3] of J4
+[net_conflict]: Pad net (SCL) doesn't match net given by schematic (/SCL)
+    Local override; warning
+    @(50.0000 mm, 25.0800 mm): PTH pad 3 [SCL] of J5
+[net_conflict]: Pad net (SDA) doesn't match net given by schematic (/SDA)
+    Local override; warning
+    @(50.0000 mm, 27.6200 mm): PTH pad 4 [SDA] of J5
+[net_conflict]: Pad missing net given by schematic (unconnected-(J5-Pin_6-Pad6))
+    Local override; warning
+    @(50.0000 mm, 32.7000 mm): PTH pad 6 [<no net>] of J5
+[net_conflict]: Pad net (SIG0) doesn't match net given by schematic (/SIG0)
+    Local override; warning
+    @(50.0000 mm, 35.2400 mm): PTH pad 7 [SIG0] of J5
+[net_conflict]: Pad net (SIG1) doesn't match net given by schematic (/SIG1)
+    Local override; warning
+    @(50.0000 mm, 37.7800 mm): PTH pad 8 [SIG1] of J5
+[net_conflict]: Pad net (SIG2) doesn't match net given by schematic (/SIG2)
+    Local override; warning
+    @(50.0000 mm, 40.3200 mm): PTH pad 9 [SIG2] of J5
+[net_conflict]: Pad net (SIG3) doesn't match net given by schematic (/SIG3)
+    Local override; warning
+    @(50.0000 mm, 42.8600 mm): PTH pad 10 [SIG3] of J5
+[net_conflict]: Pad net (S0) doesn't match net given by schematic (/S0)
+    Local override; warning
+    @(6.0000 mm, 25.0800 mm): PTH pad 3 [S0] of J6
+[net_conflict]: Pad net (S1) doesn't match net given by schematic (/S1)
+    Local override; warning
+    @(6.0000 mm, 27.6200 mm): PTH pad 4 [S1] of J6
+[net_conflict]: Pad net (S2) doesn't match net given by schematic (/S2)
+    Local override; warning
+    @(6.0000 mm, 30.1600 mm): PTH pad 5 [S2] of J6
+[net_conflict]: Pad net (S3) doesn't match net given by schematic (/S3)
+    Local override; warning
+    @(6.0000 mm, 32.7000 mm): PTH pad 6 [S3] of J6
+[net_conflict]: Pad net (SDA) doesn't match net given by schematic (/SDA)
+    Local override; warning
+    @(6.0000 mm, 35.2400 mm): PTH pad 7 [SDA] of J6
+[net_conflict]: Pad net (SCL) doesn't match net given by schematic (/SCL)
+    Local override; warning
+    @(6.0000 mm, 37.7800 mm): PTH pad 8 [SCL] of J6
+[net_conflict]: Pad net (LED_SIG) doesn't match net given by schematic (/LED_SIG)
+    Local override; warning
+    @(6.0000 mm, 40.3200 mm): PTH pad 9 [LED_SIG] of J6
+[net_conflict]: Pad net (SDA) doesn't match net given by schematic (/SDA)
+    Local override; warning
+    @(84.0000 mm, 43.0800 mm): PTH pad 3 [SDA] of J7
+[net_conflict]: Pad net (SCL) doesn't match net given by schematic (/SCL)
+    Local override; warning
+    @(84.0000 mm, 45.6200 mm): PTH pad 4 [SCL] of J7
+[net_conflict]: Pad net (VDD_LED) doesn't match net given by schematic (/VDD_LED)
+    Local override; warning
+    @(84.0000 mm, 18.0000 mm): PTH pad 1 [VDD_LED] of J8
+[net_conflict]: Pad net (LED_OUT) doesn't match net given by schematic (/LED_OUT)
+    Local override; warning
+    @(84.0000 mm, 20.5400 mm): PTH pad 2 [LED_OUT] of J8
+[net_conflict]: Pad net (SDA) doesn't match net given by schematic (/SDA)
+    Local override; warning
+    @(35.0000 mm, 42.0000 mm): Pad 2 [SDA] of R1 on F.Cu
+[net_conflict]: Pad net (SCL) doesn't match net given by schematic (/SCL)
+    Local override; warning
+    @(35.0000 mm, 47.0000 mm): Pad 2 [SCL] of R2 on F.Cu
+[net_conflict]: Pad net (LED_SIG) doesn't match net given by schematic (/LED_SIG)
+    Local override; warning
+    @(65.0000 mm, 23.0000 mm): Pad 1 [LED_SIG] of R3 on F.Cu
+[net_conflict]: Pad net (LED_OUT) doesn't match net given by schematic (/LED_OUT)
+    Local override; warning
+    @(67.0000 mm, 23.0000 mm): Pad 2 [LED_OUT] of R3 on F.Cu
+[net_conflict]: Pad net (VDD_LED) doesn't match net given by schematic (/VDD_LED)
+    Local override; warning
+    @(74.0000 mm, 32.0000 mm): Pad 1 [VDD_LED] of R4 on F.Cu
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **

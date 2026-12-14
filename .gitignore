@@ -1,0 +1,16 @@
+# Build output and caches
+.pio/
+__pycache__/
+.pytest_cache/
+
+# KiCad window settings, lock files and backups
+*.kicad_prl
+*.lck
+*-backups/
+fp-info-cache
+
+# Other people's projects, kept on this PC only for reading
+references/
+
+# Data for a browser viewer, written again by scripts/export_3d_assembly.py
+hardware/cad/3d/cad_viewer_data.json

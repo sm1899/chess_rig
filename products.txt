@@ -1,0 +1,141 @@
+# finalized_products — Order List (Robu first, backup under each part)
+# Links checked 14 Dec 2026. "In stock 14 Dec" = read on the shop's live page that day.
+# Robu, Zbotic and Amazon could only be read as saved search copies, so check stock on those pages before paying.
+# Shortcut: ElectronicsComp has most of the small parts in stock, so one order there can cover whatever Robu is out of.
+
+## 1. Microcontroller [Qty: 1]
+# Buy WITHOUT soldered headers (downward pins won't fit the cavity); solder the J6 harness wires straight to the board.
+# WeAct ESP32S3-B N16R8: 62.7 x 25.4 mm, GPIO 4-10 brought out, RGB light on GPIO 48, 5V pin fed from USB. Check the photo shows loose pins:
+https://robu.in/product/weact-studio-ble-5-0-mesh-development-board-bluetooth-compatible-wifi-esp32s3-b-n16r8-wireless-module-micropython/
+# Backup: generic N16R8, unsoldered. Measure its 5V pin on USB power first; some of these boards need the IN-OUT pads bridged before it gives 5 V:
+https://robu.in/product/esp32-s3-development-board-with-s3-n16r8-module-xiaozhi-ai-voice-chat-robot-learning-board-unsoldered/
+
+## 2. Linear Hall Sensors (49E / SS49E bare TO-92, must run on 3.3 V) [Qty: 70]
+# Zbotic, ~Rs 10-12 each:
+https://zbotic.in/product/49e-hall/
+# Backup: Quartz Components SS49E, ~Rs 21 each:
+https://quartzcomponents.com/products/ss49e-hall-efect-sensor
+# Backup: genuine Honeywell on Robu (works identically, ~Rs 109 each):
+https://robu.in/product/honeywell-board-mount-hall-effect-magnetic-sensors-ss49e-flat-to-92-3-0vdc-ratiometric-pcb/
+
+## 3. 16-Ch Analog Multiplexer (CD74HC4067M or 74HC4067D, 24-pin SOIC, 7.5 mm wide body) [Qty: 5]
+# Do NOT buy CD4067 (same pins, too weak at 3.3 V), the narrow 74HC4067DB / PW chips, or a breakout module.
+# Robu (one saved copy said out of stock):
+https://robu.in/product/cd74hc4067m96-16-ch-analog-cmos-multiplexer-demultiplexer-24-pin-soic-texas-instruments-ti/
+# Backup: Inkocean 74HC4067D, ~Rs 66 each (page not opened, confirm stock):
+https://inkocean.in/products/74hc4067d-analog-multiplexer-sop-24
+# Backup: Rajiv Electronics, Rs 236 each, in stock 14 Dec:
+https://rajivelectronics.com/product/74hc4067-smd-ic-soic-24-16-channel-analog-multiplexer-demultiplexer-high-speed-cmos-logic-ic-74hc4067-ic
+
+## 4. 16-bit I2C ADC (ADS1115 Breakout) [Qty: 1]
+# Pin order must read VDD, GND, SCL, SDA, ADDR, ALRT, A0, A1, A2, A3 to match Hub J5.
+# ElectronicsComp, Rs 155 + GST, 590 in stock 14 Dec:
+https://www.electronicscomp.com/ads1115-16-bit-i2c-adc-4-channel-programmable-gain-amplifier-module
+# Robu (saved copy said out of stock):
+https://robu.in/product/ads1115-16-bit-adc-4-channel-programmable-gain-amplifier/
+
+## 5. 3.3 V Regulator for Hub U1 (SOT-223) [Qty: 3]
+# TLV1117LV33DCYR: same pins as AMS1117-3.3, but still regulates when USB power sags. Rs 17 + GST, 122 in stock 14 Dec:
+https://www.electronicscomp.com/tlv1117lv33dcyr-texas-instruments-fixed-ldo-voltage-regulator-2v-to-55v-455mv-dropout-33vout-1aout-sot-223-4
+# Backup: plain AMS1117-3.3, Rs 7, 98 in stock 14 Dec (Robu's 5-pack was out of stock):
+https://www.dnatechindia.com/ams1117-3.3v-1a-sot-223-voltage-regulator-smd-ic-buy-in-india.html
+
+## 6. Front Status LED & Level-Drop Diode
+# LilyPad WS2812, 20 mm wide [Qty: 2] (fits the 21 mm cradle in 02):
+https://robu.in/product/lilypad-pixel-board-ws2812-rgb-led-module-for-arduino/
+# Backup: 18 in stock 14 Dec:
+https://www.electronicscomp.com/ws2812-lilypad-rgb-led-module-for-arduino
+# 1N4007 DO-41 through-hole diode [Qty: 1 pack] (D1 on the Hub drops LED power to ~4.3 V so the 3.3 V signal drives it cleanly):
+https://robu.in/product/1n4007-1w-diode-pack-of-30/
+# Backup: 5-pack, in stock 14 Dec:
+https://www.electronicscomp.com/1n4007-diode
+
+## 7. SMD Capacitors & Resistors (backups are ElectronicsComp, all in stock 14 Dec)
+# 100 nF 0805 [17 used: Robu 1 pack of 40, or 2 packs of 10]
+https://robu.in/product/100nf-0805-surface-mount-multilayer-ceramic-capacitor-pack-of-40/
+https://www.electronicscomp.com/100nf-50v-smd-capacitor-0805-package
+# 10 uF 1206 [Qty: 1 pack]
+https://robu.in/product/10uf-10000nf-50v-capacitor-1206-smd-package-pack-of-5/
+https://www.electronicscomp.com/10uf-50v-smd-capacitor-1206-package
+# 22 uF 1206 for Hub C2 [Qty: 2-5] — only needed with an AMS1117-3.3. With the TLV1117LV33, fit a second 10 uF there and skip this line:
+https://robu.in/product/cc1206kkx5r8bb226-yageo-cap-ceramic-22uf-25v-x5r-10-pad-smd-1206-85c-t-r/
+# 4.7 kOhm 0805 [2 used, 1 pack]
+https://robu.in/product/yageo-4-7k-ohm-1-4w-0805-surface-mount-resistor-pack-of-50/
+https://www.electronicscomp.com/4.7K-ohm-resistor-0805-smd-package
+# 330 Ohm 0805 [1 used, Qty: 5]
+https://robu.in/product/rc0805fr-07330rl-yageo-res-thick-film-0805-330-ohm-1-0-125w1-8w-%C2%B1100ppm-c-pad-smd-t-r/
+https://www.electronicscomp.com/330-ohm-resistor-0805-smd-package
+# 1 kOhm 0805 [1 used, Qty: 5] (R4 LED preload)
+https://robu.in/product/rc0805fr-071kl-yageo-res-thick-film-0805-1k-ohm-1-0-125w1-8w-%C2%B1100ppm-c-pad-smd-t-r/
+https://www.electronicscomp.com/1k-ohm-resistor-0805-smd-package
+
+## 8. Headers, 40 cm Dupont Cables, USB-C & Heat Shrink (ElectronicsComp backups all in stock 14 Dec)
+# Straight male 1x40 strip [Qty: 1] (solder the ADS1115 straight onto Hub J5 — NO female socket)
+https://robu.in/product/2-54mm-1x40-pin-male-single-row-straight-short-header-strip-pack-of-3/
+https://www.electronicscomp.com/40-pin-male-berg-strip
+# Right-angle male 1x40 strip [80 pins used: 1 Robu pack of 5 strips, or 3 single strips]
+https://robu.in/product/1x40-right-angle-male-berg-strip-connector/
+https://www.electronicscomp.com/40-pin-male-berg-strip-break-away-header-right-angle
+# Female-to-female 40 cm Dupont ribbon, 40 wires [Qty: 2 packs] (20 cm is TOO SHORT for tiles 0/2; ElectronicsComp had 14 left)
+https://robu.in/product/female-to-female-dupont-line-40-pin-40cm/
+https://www.electronicscomp.com/female-to-female-dupont-line-40-pin-40cm
+# 10 cm right-angle USB-C male-to-female extension, DFRobot FIT0953 [Qty: 1]
+https://robu.in/product/type-c-l-shaped-male-to-female-extension-cable/
+# Backup: Evelta, Rs 319, in stock 14 Dec:
+https://evelta.com/type-c-l-shaped-male-to-female-extension-cable/
+# USB-A to USB-C data cable, 1 m, plus a 5 V / 1 A+ USB-A charger [Qty: 1] (one you already own is fine; A-to-C is the safe type through the extension)
+https://robu.in/product/nextech-nc72-65w-usb-a-to-usb-c-cable/
+# 2 mm heat shrink, black [Qty: 1 m]
+https://robu.in/product/heat-shrink-sleeve-2mm-black-industrial-grade-woer-hst/
+https://www.electronicscomp.com/2mm-heat-shrink-sleeve-tube-black-1-meter
+
+## 9. Screws, Nuts, Standoffs & Tape
+# M3 x 12 mm button-head screws [13 used: 9 edge (04 -> 03c -> nut in 03b) + 4 centre] — replaces M3 x 10, which barely reaches the nuts:
+https://robu.in/product/easymech-ht-socket-button-head-cap-allen-bolt-m3-x-12-25-pcs/
+# Backup: Amazon, 100 pcs. Keep to button heads: the 4 centre screws have only 3.4 mm of room, so 3 mm socket-cap heads are too tall there:
+https://www.amazon.in/Screws-M3x12mm-Button-Socket-Stainless/dp/B0CBKBRLGG
+# M3 x 6 mm screws WITH nuts [Qty: 2 packs] (12 screws used: 8 Hub + 4 centre; the 9 edge nuts come out of these packs too)
+https://robu.in/product/easymech-set-m3-x-6mm-socket-head-cap-allen-bolt-nut-12-pcs/
+# Backup: ElectronicsComp pack of 10 with nuts, Rs 34 + GST, 997 in stock 14 Dec:
+https://www.electronicscomp.com/m3-x-6mm-chhd-bolt-and-nut-set-10-piece-pack
+# Spare M3 nuts, only if you want extra. Nuts must measure 5.5 mm across the flats (pockets are 5.55 mm). Robu's 50-pack was out of stock:
+https://www.electronicscomp.com/m3-ss-hex-nut-20-pieces-pack
+https://www.amazon.in/TRO-M3-3mm-HEX-NUT-SS304-PACK/dp/B0DSWCH2XN
+# M3 x 10 mm female-female standoffs for the Hub [4 used]. Brass, Rs 64 + GST per 10, 537 in stock 14 Dec (Robu's brass pack was out of stock):
+https://www.electronicscomp.com/spacer-and-standoff/m3-x-10mm-female-female-brass-hex-threaded-pillar-standoff-spacer-10-pieces-pack
+# Backup: Robu nylon:
+https://robu.in/product/m310mm-female-to-female-nylon-hex-spacer-25-pcs/
+# M3 x 15 mm female-female standoffs for the tile centre [4 used, each with a 3 mm MDF shim from 02 on TOP = 18 mm]
+https://robu.in/product/m315mm-female-to-female-nylon-hex-spacer-25-pcs/
+# Backup: ElectronicsComp nylon, Rs 57 + GST per 10, 581 in stock 14 Dec:
+https://www.electronicscomp.com/spacer-and-standoff/m3x15mm-female-to-female-nylon-hex-spacer-10-pieces-pack
+# M3 flat washers [Qty: 1 pack]
+https://robu.in/product/easymech-m3-ms-plain-washer-100pcs/
+https://www.electronicscomp.com/m3-ss-plain-washer-20-pieces-pack
+# Double-sided foam tape for the ESP32 board [Qty: 1] (the USB-C socket is glued between two MDF blocks from sheet 02) (Robu's roll was out of stock; this one 773 in stock 14 Dec)
+https://www.electronicscomp.com/double-sided-foam-tape-20mm-1meter
+
+## 10. Chess Pieces, Magnets, Felt & Rubber Feet (Amazon / Offline)
+# 10 x 1.5 mm N35 neodymium disc magnets, pack of 50 [Qty: 1 pack, 34 used]. The listing's part number says 10x2mm; both 1.5 and 2 mm thick magnets fit the 2 mm rings of sheet 05:
+https://www.amazon.in/dp/B0DMS6D78D
+# Backup: same magnets, pack of 20 [Qty: 2 packs]:
+https://www.amazon.in/dp/B0DMS7YBXF
+# Green self-adhesive felt sheet [Qty: 1]
+https://www.amazon.in/Adhesive-Flocking-Jewellery-Wrapping-Decoration/dp/B0HMJ1MRJW/
+# Backup: dark green felt, 8 x 12 in, 6 sheets:
+https://www.amazon.in/Biaungdo-Adhesive-Backing-Inserts-Jewelry/dp/B0DXC2GXK7
+# Self-adhesive rubber feet, 14 x 5.5 mm [4 used] (at least 4 mm tall, to clear the screw heads under the base)
+https://www.amazon.in/Generic-Self-Adhesive-Rubber-Bumpers-14Mm%C3%975-5Mm/dp/B01N0RLIAZ
+# 3.75" Wooden Staunton Chess Set (34 pcs, ~43 mm King base) [Qty: 1] — offline / Playminds (verify zero steel foil bottom). Buy it before sheet 05 is cut: the rings are 43, 40, 37 and 31 mm wide and must match the bases
+
+## 11. Wood Cutting & Teak Finish (pages read 15 Dec 2026)
+# Cutting and engraving, first choice: ARC India, Gottigere [1 of each of the 9 files in hardware/cad, plus workshop_sheet.pdf]. Ask for laser cutting, not CNC wood carving:
+https://www.e-arc.in/product/laser-cutting/
+# Backup for the thin MDF only: SajWorld, Rs 80 per sq ft, MDF up to 3-4 mm (it can't cut the 6 mm walls):
+https://www.indiamart.com/proddetail/wood-laser-cutting-services-2857657052530.html
+# Teak strips, only if the cutting shop can't make them [4 strips, 510 x 30 x 6 mm, page 2 of workshop_sheet.pdf]: South Indian Timbers, teak beading in custom sizes:
+https://dir.indiamart.com/bengaluru/wooden-beading.html
+# The finish below is only needed if the shop doesn't do it. Asian Paints WoodTech Wood Stain Interior (0556), shade Walnut [Qty: 100 ml]:
+https://www.asianpaints.com/products/wood-and-metals/wood-paints/woodtech-wood-stains-interior.html
+# Same maker: Epoxy Insulator (goes on before the stain), then PU Interior sealer (2102) and matt (2103) over it. Sold from 1 litre and sprayed, so a furniture polisher may be the easier way:
+https://www.asianpaints.com/content/dam/asian_paints/restricted/woodtech-pu-interior.pdf
