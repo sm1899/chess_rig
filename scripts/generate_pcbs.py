@@ -1250,8 +1250,8 @@ def generate_controller_hub() -> None:
 
     # Tile headers spaced along top (J1, J2) and bottom (J3, J4) perimeters for outward right-angle headers / direct solder
     tile_header_pos = [
-        (18.0, 7.0, 90.0, (0.0, 3.5)),
-        (54.0, 7.0, 90.0, (0.0, 3.5)),
+        (18.0, 7.0, 90.0, (0.0, -3.5)),
+        (54.0, 7.0, 90.0, (0.0, -3.5)),
         (18.0, 58.0, 90.0, (0.0, -3.5)),
         (54.0, 58.0, 90.0, (0.0, -3.5)),
     ]
@@ -1314,7 +1314,7 @@ def generate_controller_hub() -> None:
 
     texts.append(pcb_text("chess_rig Hub v1.2", 45.0, 2.5, "F.SilkS", 1.4))
     texts.append(pcb_text("J6: 5V G S0-3 SDA SCL LED", 22.0, 52.0, "F.SilkS", 1.0))
-    texts.append(pcb_text("ADS1115 FLUSH (1:3V3)", 58.0, 12.0, "F.SilkS", 1.0))
+    texts.append(pcb_text("ADS1115 FLUSH (1:3V3)", 58.0, 14.0, "F.SilkS", 1.0))
     texts.append(pcb_text("J8 1:VDD 2:DI 3:G", 77.0, 12.0, "F.SilkS", 1.0))
     texts.append(pcb_text("1:3V3", 18.0, 11.0, "F.SilkS", 1.0))
     texts.append(pcb_text("1:3V3", 54.0, 11.0, "F.SilkS", 1.0))

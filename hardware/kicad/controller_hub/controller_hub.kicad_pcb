@@ -1175,7 +1175,7 @@
 		(descr "Through hole straight pin header, 1x08, 2.54mm pitch, single row")
 		(tags "Through hole pin header THT 1x08 2.54mm single row")
 		(property "Reference" "J2"
-			(at 0 3.5 0)
+			(at 0 -3.5 0)
 			(layer "F.SilkS")
 			(uuid "9752fd62-f405-4be1-9dc5-5666c31de8dd")
 			(effects
@@ -3550,7 +3550,7 @@
 		(descr "Through hole straight pin header, 1x08, 2.54mm pitch, single row")
 		(tags "Through hole pin header THT 1x08 2.54mm single row")
 		(property "Reference" "J1"
-			(at 0 3.5 0)
+			(at 0 -3.5 0)
 			(layer "F.SilkS")
 			(uuid "34106380-2c61-41c9-bf63-19c185117fce")
 			(effects
@@ -4338,7 +4338,7 @@
 		)
 	)
 	(gr_text "ADS1115 FLUSH (1:3V3)"
-		(at 58 12 0)
+		(at 58 14 0)
 		(layer "F.SilkS")
 		(uuid "10e261b6-a394-50eb-a1f9-447b258b78b4")
 		(effects
