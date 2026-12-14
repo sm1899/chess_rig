@@ -15,6 +15,9 @@ bool polarityAgnostic = false;
 bool adsReady = false;
 bool lastIllegal = false;
 bool awaitingInitialSetup = false;
+bool gameOverSent = false;
+uint32_t lastMoveMs = 0;
+constexpr uint32_t GAME_OVER_DELAY_MS = 3000; // A piece that is still being slid can look like mate for a moment
 
 enum class LedState : uint8_t {
     CALIBRATING,
@@ -61,6 +64,11 @@ void setStatusLed(uint8_t r, uint8_t g, uint8_t b) {
     onboardLed.show();
 }
 
+LedState restingLed() {
+    if (engine.isGameOver()) return LedState::GAME_OVER;
+    return engine.turn() == chessrig::Color::WHITE ? LedState::READY_WHITE : LedState::READY_BLACK;
+}
+
 void updateStatusLed() {
     uint32_t now = millis();
     if (ledState == LedState::COMMITTED_FLASH && now < flashUntilMs) {
@@ -68,9 +76,7 @@ void updateStatusLed() {
         return;
     }
     if (ledState == LedState::COMMITTED_FLASH) {
-        ledState = engine.isGameOver()
-                       ? LedState::GAME_OVER
-                       : (engine.turn() == chessrig::Color::WHITE ? LedState::READY_WHITE : LedState::READY_BLACK);
+        ledState = restingLed();
     }
 
     switch (ledState) {
@@ -115,6 +121,18 @@ void emitLine(const String& line) {
         bleTxChar->setValue(line.c_str());
         bleTxChar->notify();
     }
+}
+
+void emitEvent(const char* event, const std::string& reason) {
+    emitLine(String("{\"event\":\"") + event + "\",\"reason\":\"" + reason.c_str() + "\"}");
+}
+
+void startGame(const char* event) {
+    engine.reset();
+    lastIllegal = false;
+    gameOverSent = false;
+    emitLine(String("{\"event\":\"") + event + "\"}");
+    ledState = LedState::READY_WHITE;
 }
 
 void setupBle() {
@@ -165,6 +183,7 @@ void handleSerialCmd() {
     } else if (cmd == "RESET") {
         engine.reset();
         lastIllegal = false;
+        gameOverSent = false;
         emitLine("{\"ok\":\"reset\"}");
         ledState = LedState::READY_WHITE;
     } else if (cmd == "POLARITY_OFF") {
@@ -184,6 +203,12 @@ void loop() {
         return;
     }
 
+    if (ledState == LedState::GAME_OVER && !gameOverSent && millis() - lastMoveMs >= GAME_OVER_DELAY_MS) {
+        gameOverSent = true;
+        emitLine(String("{\"event\":\"game_over\",\"result\":\"") + engine.gameResult().c_str() + "\",\"reason\":\"" +
+                 engine.endReason().c_str() + "\"}");
+    }
+
     chessrig::Color obs[64];
     scanner.scanBoard(obs);
 
@@ -198,37 +223,48 @@ void loop() {
     if (stableCount == 3 && memcmp(obs, stableObs, sizeof(obs)) != 0) {
         memcpy(stableObs, obs, sizeof(obs));
 
+        const bool startPosition = chessrig::ChessEngine::matchesStartPosition(obs, polarityAgnostic);
+
         if (awaitingInitialSetup) {
-            if (chessrig::ChessEngine::matchesStartPosition(obs, polarityAgnostic)) {
+            if (startPosition) {
                 awaitingInitialSetup = false;
-                engine.reset();
-                lastIllegal = false;
-                emitLine("{\"event\":\"board_ready\"}");
-                ledState = LedState::READY_WHITE;
+                startGame("board_ready");
             }
             return;
         }
-
-        if (chessrig::ChessEngine::matchesStartPosition(obs, polarityAgnostic) && !engine.moveHistorySan().empty()) {
-            engine.reset();
-            lastIllegal = false;
-            emitLine("{\"event\":\"new_game\"}");
-            ledState = LedState::READY_WHITE;
+        if (gameOverSent) { // Finished: nothing counts until the pieces are back on their starting squares
+            if (startPosition) startGame("new_game");
             return;
         }
 
         auto res = engine.evaluateObservedSensors(obs, polarityAgnostic);
+        // Not a new game if a legal move leads there, such as the last one in 1. Nf3 Nf6 2. Ng1 Ng8
+        if (startPosition && res.status == chessrig::ScanDeltaResult::Status::ILLEGAL_POSITION) {
+            startGame("new_game");
+            return;
+        }
+
         switch (res.status) {
+            case chessrig::ScanDeltaResult::Status::MOVE_CORRECTED:
+                emitLine(String("{\"undo\":\"") + res.undone.c_str() + "\"}");
+                [[fallthrough]];
             case chessrig::ScanDeltaResult::Status::MOVE_COMMITTED: {
                 lastIllegal = false;
+                lastMoveMs = millis();
                 String json = String("{\"move\":\"") + res.move.san.c_str() + "\",\"from\":\"" +
                               chessrig::ChessEngine::sqName(res.move.from).c_str() + "\",\"to\":\"" +
                               chessrig::ChessEngine::sqName(res.move.to).c_str() + "\"}";
                 emitLine(json);
+                if (!engine.drawClaim().empty()) emitEvent("can_claim_draw", engine.drawClaim());
                 ledState = LedState::COMMITTED_FLASH;
                 flashUntilMs = millis() + 180;
                 break;
             }
+            case chessrig::ScanDeltaResult::Status::MOVE_TAKEN_BACK:
+                lastIllegal = false;
+                emitLine(String("{\"undo\":\"") + res.undone.c_str() + "\"}");
+                ledState = restingLed();
+                break;
             case chessrig::ScanDeltaResult::Status::LIFTED_PENDING:
                 ledState = LedState::LIFTED;
                 break;
@@ -241,7 +277,7 @@ void loop() {
                 // Piece put back where it came from, or a wrong position corrected: show whose turn it is again
                 if (lastIllegal || ledState == LedState::LIFTED) {
                     lastIllegal = false;
-                    ledState = engine.turn() == chessrig::Color::WHITE ? LedState::READY_WHITE : LedState::READY_BLACK;
+                    ledState = restingLed();
                 }
                 break;
             default:

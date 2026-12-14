@@ -1,6 +1,7 @@
 #include "../src/chess_engine.h"
 
 #include <cassert>
+#include <initializer_list>
 #include <iostream>
 
 using namespace chessrig;
@@ -15,7 +16,20 @@ static void fillObservedFromEngine(const ChessEngine& eng, Color obs[64]) {
     }
 }
 
+// What the sensors see after picking up the piece on `from` and putting it on `to`
+static void movePiece(Color obs[64], uint8_t from, uint8_t to) {
+    obs[to] = obs[from];
+    obs[from] = Color::NONE;
+}
+
+static void play(ChessEngine& eng, std::initializer_list<const char*> moves) {
+    for (const char* m : moves) {
+        assert(eng.applyMove({sq(m[0], m[1]), sq(m[2], m[3]), PieceType::EMPTY}));
+    }
+}
+
 int main() {
+    using Status = ScanDeltaResult::Status;
     ChessEngine eng;
     assert(eng.generateLegalMoves().size() == 20);
 
@@ -63,7 +77,7 @@ int main() {
     assert(eng.gameResult() == "0-1");
     assert(eng.moveHistorySan().back() == "Qh4#");
 
-    // 6. Test Castling + En Passant
+    // 6. Test Castling
     eng.reset();
     assert(eng.applyMove({sq('e', '2'), sq('e', '4'), PieceType::EMPTY}));
     assert(eng.applyMove({sq('a', '7'), sq('a', '6'), PieceType::EMPTY}));
@@ -80,6 +94,60 @@ int main() {
     auto rCastle = eng.evaluateObservedSensors(obs, false);
     assert(rCastle.status == ScanDeltaResult::Status::MOVE_COMMITTED);
     assert(rCastle.move.san == "O-O");
+
+    // 7. Castling with the rook first: Rf1 is replaced by O-O once the king follows
+    eng.reset();
+    play(eng, {"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5"});
+    fillObservedFromEngine(eng, obs);
+    movePiece(obs, sq('h', '1'), sq('f', '1'));
+    assert(eng.evaluateObservedSensors(obs).move.san == "Rf1");
+    obs[sq('e', '1')] = Color::NONE;
+    assert(eng.evaluateObservedSensors(obs).status == Status::LIFTED_PENDING);
+    obs[sq('g', '1')] = Color::WHITE;
+    auto rookFirst = eng.evaluateObservedSensors(obs);
+    assert(rookFirst.status == Status::MOVE_CORRECTED);
+    assert(rookFirst.undone == "Rf1" && rookFirst.move.san == "O-O");
+    assert(eng.moveHistorySan().size() == 7 && eng.moveHistorySan().back() == "O-O");
+
+    // 8. A piece that stops on the way: the bishop rests on e2, then goes on to b5
+    eng.reset();
+    play(eng, {"e2e4", "e7e5"});
+    fillObservedFromEngine(eng, obs);
+    movePiece(obs, sq('f', '1'), sq('e', '2'));
+    assert(eng.evaluateObservedSensors(obs).move.san == "Be2");
+    movePiece(obs, sq('e', '2'), sq('b', '5'));
+    auto slid = eng.evaluateObservedSensors(obs);
+    assert(slid.status == Status::MOVE_CORRECTED && slid.undone == "Be2" && slid.move.san == "Bb5");
+    assert(eng.moveHistorySan().size() == 3 && eng.turn() == Color::BLACK);
+
+    // 9. A move that is put back is taken out of the game
+    movePiece(obs, sq('b', '5'), sq('f', '1'));
+    auto back = eng.evaluateObservedSensors(obs);
+    assert(back.status == Status::MOVE_TAKEN_BACK && back.undone == "Bb5");
+    assert(eng.moveHistorySan().size() == 2 && eng.turn() == Color::WHITE);
+
+    // 10. An illegal capture is flagged, not mistaken for a lifted piece
+    fillObservedFromEngine(eng, obs);
+    movePiece(obs, sq('a', '1'), sq('e', '5'));
+    assert(eng.evaluateObservedSensors(obs).status == Status::ILLEGAL_POSITION);
+
+    // 11. En passant: nothing is wrong while the captured pawn is still on the board
+    eng.reset();
+    play(eng, {"e2e4", "a7a6", "e4e5", "d7d5"});
+    fillObservedFromEngine(eng, obs);
+    movePiece(obs, sq('e', '5'), sq('d', '6'));
+    assert(eng.evaluateObservedSensors(obs).status == Status::LIFTED_PENDING);
+    obs[sq('d', '5')] = Color::NONE;
+    assert(eng.evaluateObservedSensors(obs).move.san == "exd6");
+
+    // 12. Repetition: a claim the third time, a draw the fifth time
+    eng.reset();
+    for (int round = 2; round <= 5; ++round) {
+        play(eng, {"g1f3", "g8f6", "f3g1", "f6g8"});
+        assert(eng.drawClaim() == (round == 3 || round == 4 ? "threefold repetition" : ""));
+        assert(eng.isGameOver() == (round == 5));
+    }
+    assert(eng.gameResult() == "1/2-1/2" && eng.endReason() == "fivefold repetition");
 
     std::cout << "All chess_engine C++ tests passed!\n";
     return 0;

@@ -135,7 +135,7 @@ Give the shop all **9 `.dxf` files** in [hardware/cad/](../hardware/cad) (**one 
    - Fix the center 4 holes onto the `18 mm` standoffs with **`4× M3 × 12 mm` button-head screws** (`1.65 mm` heads sit `1.75 mm` clear below `01`!).
    - Lay `01` on top without glue, so the pieces stand at their real height. Flash `firmware/`, then switch on **with the board empty**: it takes its zero reading at every power-on.
    - Set up the pieces after that, and verify all 64 sensors + White (`North-down`, `whitePositiveDelta = false`) / Black magnet detection live! The USB serial output shows `board_ready` once all 32 pieces are seen on their starting squares. Then play moves until every middle square has been used; each move is printed too.
-   - Keep pieces near the middle of their squares: one more than about `8 mm` off may not be seen. When castling, move the king first.
+   - Keep pieces near the middle of their squares: one more than about `8 mm` off may not be seen.
 7. **Glue `01` Top Surface Once Everything Works:**
    - Pot a flush drop of clear epoxy in `01`'s `3.2 mm` pinhole, then wood-glue the finished teak top onto `02b` overnight, with the pinhole at the front and the edges level with the shell. Put weight **only on the outer rim**, because the middle is hollow over the tiles.
    - If you want to reach the sensors later, use double-sided tape instead of glue, and keep glue off the edges of `01` in the next step. The top can then be lifted out with a suction cup.

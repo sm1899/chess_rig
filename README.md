@@ -26,6 +26,7 @@ A wooden chessboard that records the game by itself. Each piece has a magnet und
 3. The ESP32 reads all 64 squares. A change counts once it has stayed the same for about half a second.
 4. The firmware knows the position before the move, so it looks for the one legal move that explains the change. Castling, en passant and promotion are included.
 5. It sends the move and flashes the light green. If no legal move fits, the light pulses red.
+6. The last move stays open until the other side moves. If a slid piece stops on the way and then goes on, or the king follows the rook in castling, the move is corrected. If the piece is put back, the move is taken out again.
 
 ![The layers of the board](docs/images/layers.png)
 
@@ -91,8 +92,8 @@ g++ -std=c++17 firmware/test/test_chess_engine.cpp firmware/src/chess_engine.cpp
 
 - KiCad reports no errors and no missing connections on either board. Most of its warnings are about names: the diagram says `/S0` where the board says `S0`.
 - All parts fit in the case in the 3D model.
-- The rules engine agreed with [python-chess](https://python-chess.readthedocs.io/) on all 144,005 legal moves in 19 random games.
-- The firmware compiles.
+- The rules engine agreed with [python-chess](https://python-chess.readthedocs.io/) in 400 random games: 2.17 million legal moves and every checkmate and draw.
+- The firmware compiles. On a PC, it also played through a simulated board: setting up, slid pieces, both ways of castling, en passant, illegal moves and the end of a game.
 
 ### Open points
 
@@ -106,16 +107,21 @@ These are estimates that only a real board can confirm. Comments are welcome as 
 
 ## Messages, commands and light
 
-Every message is one line of JSON, sent over USB serial (115200 baud) and Bluetooth LE (name `chess_rig`, Nordic UART service, send only). There is no phone app yet.
+Every message is one line of JSON, sent over USB serial (115200 baud) and Bluetooth LE (name `chess_rig`, Nordic UART service, send only). The longer messages do not fit in a default Bluetooth packet, so a client has to request a larger MTU (100 bytes is enough). There is no phone app yet.
 
 | Message | Meaning |
 |---|---|
 | `{"event":"ready","mode":"purist_devkitc1"}` | zero reading done, pieces can be set up |
 | `{"event":"board_ready"}` | all 32 pieces are on their starting squares |
 | `{"move":"e4","from":"e2","to":"e4"}` | a move was played |
+| `{"undo":"Be2"}` | the last move no longer counts, because the piece went on or was put back |
 | `{"illegal":"Illegal move at e5"}` | no legal move fits what the sensors see |
+| `{"event":"can_claim_draw","reason":"threefold repetition"}` | a player may claim a draw, also with `50-move rule` |
+| `{"event":"game_over","result":"0-1","reason":"checkmate"}` | the game has ended, sent 3 seconds after the last move |
 | `{"event":"new_game"}` | the pieces are back on their starting squares |
 | `{"err":"ADS1115 not found at 0x48"}` | converter not found (USB only) |
+
+Reasons for `game_over`: `checkmate`, `stalemate`, `insufficient material`, `fivefold repetition` and `75-move rule`.
 
 | Command (USB only) | Effect |
 |---|---|
@@ -127,7 +133,7 @@ Every message is one line of JSON, sent over USB serial (115200 baud) and Blueto
 |---|---|
 | breathing amber | zero reading in progress, the board has to stay empty |
 | warm / cool white | White / Black to move |
-| dim | a piece is in the air |
+| dim | a piece is in the air, or a move is half done |
 | short green flash | move recorded |
 | slow red pulse | no legal move fits the position |
 | two colours in turn | game over |
@@ -135,12 +141,9 @@ Every message is one line of JSON, sent over USB serial (115200 baud) and Blueto
 
 ## Known limits
 
-- A promotion is always recorded as a queen.
-- Castling has to start with the king. Rook first is read as a rook move.
-- A piece that is slid and stops on the way for about half a second can be recorded on that square.
-- Draws by repetition, the 50-move rule and too few pieces are not detected.
+- A promotion is recorded as a queen. Choosing another piece is planned for the app.
 - The game is not saved when the power goes off.
-- A piece more than about 8 mm off the centre of its square may not be seen.
+- A sensor reaches about 8 mm from the centre of its square (calculated). A pawn right at the edge of its square may not be seen.
 
 ## Changing the design
 

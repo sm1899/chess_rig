@@ -1,6 +1,5 @@
 #include "chess_engine.h"
 
-#include <algorithm>
 #include <cstdlib>
 
 namespace chessrig {
@@ -33,7 +32,7 @@ std::string ChessEngine::sqName(uint8_t sq) {
     return std::string(buf);
 }
 
-void ChessEngine::reset() {
+void Position::reset() {
     for (int i = 0; i < 64; ++i) {
         board_[i] = Piece{};
     }
@@ -52,12 +51,19 @@ void ChessEngine::reset() {
     epSquare_ = -1;
     halfmove_ = 0;
     fullmove_ = 1;
-    gameOver_ = false;
+}
+
+void ChessEngine::reset() {
+    pos_.reset();
+    canTakeBack_ = false;
+    keys_.assign(1, pos_.key());
     result_.clear();
+    endReason_.clear();
+    drawClaim_.clear();
     historySan_.clear();
 }
 
-bool ChessEngine::isSquareAttacked(uint8_t sq, Color bySide) const {
+bool Position::isSquareAttacked(uint8_t sq, Color bySide) const {
     const int r = rankOf(sq);
     const int f = fileOf(sq);
 
@@ -127,7 +133,7 @@ bool ChessEngine::isSquareAttacked(uint8_t sq, Color bySide) const {
     return false;
 }
 
-bool ChessEngine::isKingInCheck(Color side) const {
+bool Position::isKingInCheck(Color side) const {
     for (uint8_t sq = 0; sq < 64; ++sq) {
         if (board_[sq].color == side && board_[sq].type == PieceType::KING) {
             return isSquareAttacked(sq, opp(side));
@@ -136,7 +142,7 @@ bool ChessEngine::isKingInCheck(Color side) const {
     return false;
 }
 
-std::vector<Move> ChessEngine::generatePseudoLegal() const {
+std::vector<Move> Position::pseudoLegalMoves() const {
     std::vector<Move> moves;
     const Color us = turn_;
     const Color them = opp(us);
@@ -255,38 +261,23 @@ std::vector<Move> ChessEngine::generatePseudoLegal() const {
     return moves;
 }
 
-std::vector<Move> ChessEngine::generateLegalMoves() const {
+std::vector<Move> Position::legalMoves() const {
     std::vector<Move> legal;
-    if (gameOver_) return legal;
-    const Color us = turn_;
-    for (const Move& m : generatePseudoLegal()) {
-        ChessEngine copy = *this;
-        // Apply raw move on copy without recursion
-        Piece moving = copy.board_[m.from];
-        copy.board_[m.to] = moving;
-        copy.board_[m.from] = Piece{};
-        if (m.promo != PieceType::EMPTY) copy.board_[m.to].type = m.promo;
-        if (m.isEnPassant) {
-            int capR = (us == Color::WHITE) ? rankOf(m.to) - 1 : rankOf(m.to) + 1;
-            copy.board_[makeSq(capR, fileOf(m.to))] = Piece{};
-        }
-        if (m.isCastleKing) {
-            int rr = rankOf(m.from);
-            copy.board_[makeSq(rr, 5)] = copy.board_[makeSq(rr, 7)];
-            copy.board_[makeSq(rr, 7)] = Piece{};
-        } else if (m.isCastleQueen) {
-            int rr = rankOf(m.from);
-            copy.board_[makeSq(rr, 3)] = copy.board_[makeSq(rr, 0)];
-            copy.board_[makeSq(rr, 0)] = Piece{};
-        }
-        if (!copy.isKingInCheck(us)) {
+    for (const Move& m : pseudoLegalMoves()) {
+        Position after = *this;
+        after.play(m);
+        if (!after.isKingInCheck(turn_)) {
             legal.push_back(m);
         }
     }
     return legal;
 }
 
-std::string ChessEngine::formatSan(const Move& m, const std::vector<Move>& allLegal) const {
+std::vector<Move> ChessEngine::generateLegalMoves() const {
+    return isGameOver() ? std::vector<Move>{} : pos_.legalMoves();
+}
+
+std::string Position::formatSan(const Move& m, const std::vector<Move>& allLegal) const {
     if (m.isCastleKing) return "O-O";
     if (m.isCastleQueen) return "O-O-O";
     const Piece& moving = board_[m.from];
@@ -313,7 +304,7 @@ std::string ChessEngine::formatSan(const Move& m, const std::vector<Move>& allLe
         out.push_back(static_cast<char>('a' + fileOf(m.from)));
     }
     if (m.isCapture) out.push_back('x');
-    out += sqName(m.to);
+    out += ChessEngine::sqName(m.to);
     if (m.promo != PieceType::EMPTY) {
         out.push_back('=');
         out.push_back(pieceLetter(m.promo));
@@ -321,70 +312,137 @@ std::string ChessEngine::formatSan(const Move& m, const std::vector<Move>& allLe
     return out;
 }
 
+void Position::play(const Move& m) {
+    const Piece moving = board_[m.from];
+    const int rank = rankOf(m.from);
+
+    board_[m.to] = moving;
+    board_[m.from] = Piece{};
+    if (m.promo != PieceType::EMPTY) board_[m.to].type = m.promo;
+    if (m.isEnPassant) board_[makeSq(rank, fileOf(m.to))] = Piece{};
+    if (m.isCastleKing) {
+        board_[makeSq(rank, 5)] = board_[makeSq(rank, 7)];
+        board_[makeSq(rank, 7)] = Piece{};
+    } else if (m.isCastleQueen) {
+        board_[makeSq(rank, 3)] = board_[makeSq(rank, 0)];
+        board_[makeSq(rank, 0)] = Piece{};
+    }
+
+    // Update castling rights
+    if (moving.type == PieceType::KING) {
+        if (turn_ == Color::WHITE) castling_ &= ~0x03;
+        else castling_ &= ~0x0C;
+    }
+    if (m.from == makeSq(0, 0) || m.to == makeSq(0, 0)) castling_ &= ~0x02;
+    if (m.from == makeSq(0, 7) || m.to == makeSq(0, 7)) castling_ &= ~0x01;
+    if (m.from == makeSq(7, 0) || m.to == makeSq(7, 0)) castling_ &= ~0x08;
+    if (m.from == makeSq(7, 7) || m.to == makeSq(7, 7)) castling_ &= ~0x04;
+
+    // En passant square
+    if (moving.type == PieceType::PAWN && std::abs(rankOf(m.to) - rank) == 2) {
+        epSquare_ = static_cast<int8_t>(makeSq((rank + rankOf(m.to)) / 2, fileOf(m.from)));
+    } else {
+        epSquare_ = -1;
+    }
+
+    if (moving.type == PieceType::PAWN || m.isCapture) halfmove_ = 0;
+    else ++halfmove_;
+
+    if (turn_ == Color::BLACK) ++fullmove_;
+    turn_ = opp(turn_);
+}
+
+bool Position::hasInsufficientMaterial() const {
+    int knights = 0;
+    int bishops[2] = {0, 0}; // On dark and on light squares, both sides together
+    for (uint8_t sq = 0; sq < 64; ++sq) {
+        switch (board_[sq].type) {
+            case PieceType::PAWN:
+            case PieceType::ROOK:
+            case PieceType::QUEEN:
+                return false;
+            case PieceType::KNIGHT:
+                ++knights;
+                break;
+            case PieceType::BISHOP:
+                ++bishops[(rankOf(sq) + fileOf(sq)) & 1];
+                break;
+            default:
+                break;
+        }
+    }
+    if (knights > 0) return knights == 1 && bishops[0] + bishops[1] == 0;
+    return bishops[0] == 0 || bishops[1] == 0;
+}
+
+uint64_t Position::key() const {
+    // Positions only count as repeated if the same moves are possible, so en passant matters when it can really be played
+    uint8_t ep = 255;
+    if (epSquare_ >= 0) {
+        for (const Move& m : legalMoves()) {
+            if (m.isEnPassant) ep = m.to;
+        }
+    }
+    uint64_t hash = 14695981039346656037ULL; // FNV-1a
+    auto add = [&hash](uint8_t v) { hash = (hash ^ v) * 1099511628211ULL; };
+    for (const Piece& p : board_) {
+        add(static_cast<uint8_t>(static_cast<int>(p.color) * 8 + static_cast<int>(p.type)));
+    }
+    add(static_cast<uint8_t>(turn_));
+    add(castling_);
+    add(ep);
+    return hash;
+}
+
 bool ChessEngine::applyMove(const Move& m) {
-    auto legal = generateLegalMoves();
+    const std::vector<Move> legal = generateLegalMoves();
     for (const Move& cand : legal) {
         if (cand.from == m.from && cand.to == m.to && cand.promo == m.promo) {
-            std::string san = formatSan(cand, legal);
-            Piece moving = board_[cand.from];
-            board_[cand.to] = moving;
-            board_[cand.from] = Piece{};
-            if (cand.promo != PieceType::EMPTY) board_[cand.to].type = cand.promo;
-            if (cand.isEnPassant) {
-                int capR = (turn_ == Color::WHITE) ? rankOf(cand.to) - 1 : rankOf(cand.to) + 1;
-                board_[makeSq(capR, fileOf(cand.to))] = Piece{};
-            }
-            if (cand.isCastleKing) {
-                int rr = rankOf(cand.from);
-                board_[makeSq(rr, 5)] = board_[makeSq(rr, 7)];
-                board_[makeSq(rr, 7)] = Piece{};
-            } else if (cand.isCastleQueen) {
-                int rr = rankOf(cand.from);
-                board_[makeSq(rr, 3)] = board_[makeSq(rr, 0)];
-                board_[makeSq(rr, 0)] = Piece{};
-            }
-
-            // Update castling rights
-            if (moving.type == PieceType::KING) {
-                if (turn_ == Color::WHITE) castling_ &= ~0x03;
-                else castling_ &= ~0x0C;
-            }
-            if (cand.from == makeSq(0, 0) || cand.to == makeSq(0, 0)) castling_ &= ~0x02;
-            if (cand.from == makeSq(0, 7) || cand.to == makeSq(0, 7)) castling_ &= ~0x01;
-            if (cand.from == makeSq(7, 0) || cand.to == makeSq(7, 0)) castling_ &= ~0x08;
-            if (cand.from == makeSq(7, 7) || cand.to == makeSq(7, 7)) castling_ &= ~0x04;
-
-            // En passant square
-            if (moving.type == PieceType::PAWN && std::abs(rankOf(cand.to) - rankOf(cand.from)) == 2) {
-                epSquare_ = static_cast<int8_t>(makeSq((rankOf(cand.from) + rankOf(cand.to)) / 2, fileOf(cand.from)));
-            } else {
-                epSquare_ = -1;
-            }
-
-            if (moving.type == PieceType::PAWN || cand.isCapture) halfmove_ = 0;
-            else ++halfmove_;
-
-            if (turn_ == Color::BLACK) ++fullmove_;
-            turn_ = opp(turn_);
-
-            auto nextLegal = generateLegalMoves();
-            bool inCheck = isKingInCheck(turn_);
-            if (nextLegal.empty()) {
-                gameOver_ = true;
-                if (inCheck) {
-                    san.push_back('#');
-                    result_ = (turn_ == Color::BLACK) ? "1-0" : "0-1";
-                } else {
-                    result_ = "1/2-1/2";
-                }
-            } else if (inCheck) {
-                san.push_back('+');
-            }
+            std::string san = pos_.formatSan(cand, legal);
+            previous_ = pos_;
+            canTakeBack_ = true;
+            pos_.play(cand);
+            keys_.push_back(pos_.key());
+            checkGameEnd();
+            if (endReason_ == "checkmate") san.push_back('#');
+            else if (pos_.isKingInCheck(pos_.turn())) san.push_back('+');
             historySan_.push_back(san);
             return true;
         }
     }
     return false;
+}
+
+bool ChessEngine::takeBack() {
+    if (!canTakeBack_) return false;
+    pos_ = previous_;
+    canTakeBack_ = false;
+    keys_.pop_back();
+    historySan_.pop_back();
+    result_.clear();
+    endReason_.clear();
+    drawClaim_.clear();
+    return true;
+}
+
+void ChessEngine::checkGameEnd() {
+    int repeats = 0; // How often this position has been on the board, this time included
+    for (uint64_t k : keys_) {
+        if (k == keys_.back()) ++repeats;
+    }
+    const int quiet = pos_.halfmoveClock();
+
+    drawClaim_.clear();
+    if (pos_.legalMoves().empty()) endReason_ = pos_.isKingInCheck(pos_.turn()) ? "checkmate" : "stalemate";
+    else if (pos_.hasInsufficientMaterial()) endReason_ = "insufficient material";
+    else if (repeats >= 5) endReason_ = "fivefold repetition";
+    else if (quiet >= 150) endReason_ = "75-move rule";
+    // These two end the game only if a player claims the draw
+    else if (repeats >= 3) drawClaim_ = "threefold repetition";
+    else if (quiet >= 100) drawClaim_ = "50-move rule";
+
+    if (endReason_ == "checkmate") result_ = (pos_.turn() == Color::BLACK) ? "1-0" : "0-1";
+    else if (!endReason_.empty()) result_ = "1/2-1/2";
 }
 
 bool ChessEngine::matchesStartPosition(const Color observed[64], bool polarityAgnostic) {
@@ -411,88 +469,124 @@ ScanDeltaResult ChessEngine::evaluateObservedSensors(const Color observed[64], b
         if (obs == Color::NONE) return false;
         return polarityAgnostic ? true : (p.color == obs);
     };
+    auto matches = [&](const Position& p, uint8_t exceptSq) -> bool {
+        for (uint8_t sq = 0; sq < 64; ++sq) {
+            if (sq != exceptSq && !colorMatches(p.at(sq), observed[sq])) return false;
+        }
+        return true;
+    };
+    constexpr uint8_t kNoSq = 255;
+
+    // Legal move from p that gives the observed board. The sensors can't tell what a pawn became, so it counts as a queen.
+    auto findMove = [&](const Position& p, Move& found) -> bool {
+        for (const Move& m : p.legalMoves()) {
+            if (m.promo != PieceType::EMPTY && m.promo != PieceType::QUEEN) continue;
+            Position after = p;
+            after.play(m);
+            if (matches(after, kNoSq)) {
+                found = m;
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // Castling (King-first, or both pieces in hand) or en passant (captured pawn still there) that is only half done
+    auto halfDone = [&](const Position& p) -> bool {
+        for (const Move& m : p.legalMoves()) {
+            if (m.isEnPassant) {
+                Position after = p;
+                after.play(m);
+                if (matches(after, makeSq(rankOf(m.from), fileOf(m.to)))) return true;
+            }
+            if (!m.isCastleKing && !m.isCastleQueen) continue;
+            int rr = rankOf(m.from);
+            uint8_t rookFrom = makeSq(rr, m.isCastleKing ? 7 : 0);
+            uint8_t rookTo = makeSq(rr, m.isCastleKing ? 5 : 3);
+            Color expected = p.turn();
+            // King already placed on m.to while Rook is lifted or still on rookFrom; OR Rook already on rookTo while King is on m.from or lifted
+            bool kPlacedFirst = (observed[m.from] == Color::NONE &&
+                                 observed[m.to] == (polarityAgnostic ? observed[m.to] : expected) &&
+                                 observed[m.to] != Color::NONE &&
+                                 (observed[rookFrom] == expected || observed[rookFrom] == Color::NONE) &&
+                                 observed[rookTo] == Color::NONE);
+            bool rPlacedFirst = (observed[rookFrom] == Color::NONE &&
+                                 observed[rookTo] == (polarityAgnostic ? observed[rookTo] : expected) &&
+                                 observed[rookTo] != Color::NONE &&
+                                 (observed[m.from] == expected || observed[m.from] == Color::NONE) &&
+                                 observed[m.to] == Color::NONE);
+            if (!kPlacedFirst && !rPlacedFirst) continue;
+            // Confirm no unrelated squares differ outside the 4 castling squares
+            bool otherClean = true;
+            for (uint8_t sq = 0; sq < 64; ++sq) {
+                if (sq == m.from || sq == m.to || sq == rookFrom || sq == rookTo) continue;
+                if (!colorMatches(p.at(sq), observed[sq])) { otherClean = false; break; }
+            }
+            if (otherClean) return true;
+        }
+        return false;
+    };
 
     // 1. Check if observed matches current board exactly
-    int diffCount = 0;
-    int missingFromOwn = 0;
-    int extraOccupied = 0;
-    uint8_t firstDiffSq = 255;
-    for (uint8_t sq = 0; sq < 64; ++sq) {
-        if (!colorMatches(board_[sq], observed[sq])) {
-            ++diffCount;
-            if (firstDiffSq == 255) firstDiffSq = sq;
-            if (!board_[sq].isEmpty() && observed[sq] == Color::NONE) ++missingFromOwn;
-            if (board_[sq].isEmpty() && observed[sq] != Color::NONE) ++extraOccupied;
-        }
-    }
-    if (diffCount == 0) {
+    if (matches(pos_, kNoSq)) {
         res.status = ScanDeltaResult::Status::UNCHANGED;
         return res;
     }
 
     // 2. Check every legal move to see if resulting board matches observed
-    // (For promotion, default to Queen if multiple promos result in identical occupancy/color)
-    auto legal = generateLegalMoves();
-    for (const Move& m : legal) {
-        if (m.promo != PieceType::EMPTY && m.promo != PieceType::QUEEN) continue;
-        ChessEngine trial = *this;
-        trial.applyMove(m);
-        bool match = true;
-        for (uint8_t sq = 0; sq < 64; ++sq) {
-            if (!colorMatches(trial.board_[sq], observed[sq])) {
-                match = false;
-                break;
-            }
+    if (!isGameOver() && findMove(pos_, res.move)) {
+        applyMove(res.move);
+        res.status = ScanDeltaResult::Status::MOVE_COMMITTED;
+        res.move.san = historySan_.back();
+        res.message = res.move.san;
+        return res;
+    }
+
+    // 3. Check if pieces are merely lifted
+    int missing = 0;
+    int wrong = 0; // Piece on an empty square, or the other side's piece
+    uint8_t firstDiffSq = kNoSq;
+    for (uint8_t sq = 0; sq < 64; ++sq) {
+        if (colorMatches(pos_.at(sq), observed[sq])) continue;
+        if (firstDiffSq == kNoSq) firstDiffSq = sq;
+        if (observed[sq] == Color::NONE) ++missing;
+        else ++wrong;
+    }
+    if (wrong == 0 && missing <= 2) {
+        res.status = ScanDeltaResult::Status::LIFTED_PENDING;
+        res.message = "Lifted...";
+        return res;
+    }
+
+    // 4. The last move may only have been the start of this one: the Rook's half of castling, or a stop on the way while
+    //    a piece was slid. So look again from the position before it.
+    if (canTakeBack_) {
+        const std::string last = historySan_.back();
+        if (matches(previous_, kNoSq)) {
+            takeBack();
+            res.status = ScanDeltaResult::Status::MOVE_TAKEN_BACK;
+            res.undone = last;
+            return res;
         }
-        if (match) {
-            applyMove(m);
-            res.status = ScanDeltaResult::Status::MOVE_COMMITTED;
-            res.move = m;
+        if (findMove(previous_, res.move)) {
+            takeBack();
+            applyMove(res.move);
+            res.status = ScanDeltaResult::Status::MOVE_CORRECTED;
+            res.undone = last;
             res.move.san = historySan_.back();
             res.message = res.move.san;
             return res;
         }
     }
 
-    // 3. Check if pieces are merely lifted mid-move or castling in either order (King-first or Rook-first)
-    if (extraOccupied == 0 && missingFromOwn >= 1 && missingFromOwn <= 2) {
+    // 5. Check if a move with two pieces is half done
+    if ((!isGameOver() && halfDone(pos_)) || (canTakeBack_ && halfDone(previous_))) {
         res.status = ScanDeltaResult::Status::LIFTED_PENDING;
-        res.message = "Lifted...";
+        res.message = "Move in progress...";
         return res;
     }
-    for (const Move& m : legal) {
-        if (!m.isCastleKing && !m.isCastleQueen) continue;
-        int rr = rankOf(m.from);
-        uint8_t rookFrom = makeSq(rr, m.isCastleKing ? 7 : 0);
-        uint8_t rookTo = makeSq(rr, m.isCastleKing ? 5 : 3);
-        Color expected = turn_;
-        // King already placed on m.to while Rook is lifted or still on rookFrom; OR Rook already on rookTo while King is on m.from or lifted
-        bool kPlacedFirst = (observed[m.from] == Color::NONE &&
-                             observed[m.to] == (polarityAgnostic ? observed[m.to] : expected) &&
-                             observed[m.to] != Color::NONE &&
-                             (observed[rookFrom] == expected || observed[rookFrom] == Color::NONE) &&
-                             observed[rookTo] == Color::NONE);
-        bool rPlacedFirst = (observed[rookFrom] == Color::NONE &&
-                             observed[rookTo] == (polarityAgnostic ? observed[rookTo] : expected) &&
-                             observed[rookTo] != Color::NONE &&
-                             (observed[m.from] == expected || observed[m.from] == Color::NONE) &&
-                             observed[m.to] == Color::NONE);
-        if (kPlacedFirst || rPlacedFirst) {
-            // Confirm no unrelated squares differ outside the 4 castling squares
-            bool otherClean = true;
-            for (uint8_t sq = 0; sq < 64; ++sq) {
-                if (sq == m.from || sq == m.to || sq == rookFrom || sq == rookTo) continue;
-                if (!colorMatches(board_[sq], observed[sq])) { otherClean = false; break; }
-            }
-            if (otherClean) {
-                res.status = ScanDeltaResult::Status::LIFTED_PENDING;
-                res.message = "Castling...";
-                return res;
-            }
-        }
-    }
 
-    // 4. Otherwise flag illegal move / misplaced piece!
+    // 6. Otherwise flag illegal move / misplaced piece!
     res.status = ScanDeltaResult::Status::ILLEGAL_POSITION;
     res.errorSquare = firstDiffSq;
     res.message = "Illegal move at " + sqName(firstDiffSq);
